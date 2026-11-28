@@ -63,13 +63,23 @@ object TransitionQuiz {
         shows: List<ShowEntity>,
         songsFor: (ShowEntity) -> List<SongEntry>,
         pool: List<String>
-    ): List<TriviaQuestion> = pool.mapNotNull { song ->
-        val flow = SetlistAnalytics.songFlow(song, shows, songsFor)
-        val top = flow.outOf.firstOrNull() ?: return@mapNotNull null
+    ): List<TriviaQuestion> {
+        // One pass over the corpus for every song (was one full rescan per pool song).
+        val flows = SetlistAnalytics.songFlows(shows, songsFor)
+        return pool.mapNotNull { song -> mostOftenNextFor(song, flows, pool) }
+    }
+
+    private fun mostOftenNextFor(
+        song: String,
+        flows: Map<String, SongFlow>,
+        pool: List<String>
+    ): TriviaQuestion? {
+        val flow = flows[SetlistAnalytics.canonicalKey(song)] ?: return null
+        val top = flow.outOf.firstOrNull() ?: return null
         val runnerUp = flow.outOf.getOrNull(1)?.count ?: 0
         val total = flow.outOf.sumOf { it.count }
-        if (total < 2 || top.count == runnerUp) return@mapNotNull null
-        question(
+        if (total < 2 || top.count == runnerUp) return null
+        return question(
             id = "segue_next_${SetlistAnalytics.canonicalKey(song)}",
             difficulty = TriviaDifficulty.TAPER_SECTION,
             text = "In your catalog, which song does $song most often flow into?",

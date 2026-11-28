@@ -158,6 +158,55 @@ object SetlistAnalytics {
     }
 
     /**
+     * [songFlow] for every song at once, in one pass over the corpus, keyed by [canonicalKey].
+     * Each entry equals `songFlow(name, shows, songsFor)` except that [SongFlow.songName] is the
+     * first spelling seen; callers that need their own label should `copy(songName = …)`.
+     * Calling [songFlow] once per song rescans every setlist per song (tens of millions of
+     * key computations on the full catalog), which froze the Trivia hub on devices.
+     */
+    fun songFlows(
+        shows: List<ShowEntity>,
+        songsFor: (ShowEntity) -> List<SongEntry>
+    ): Map<String, SongFlow> {
+        class Acc(val name: String) {
+            var played = 0
+            val into = mutableMapOf<String, Int>()
+            val out = mutableMapOf<String, Int>()
+            val display = mutableMapOf<String, String>()
+        }
+        val keyCache = HashMap<String, String>()
+        fun key(name: String) = keyCache.getOrPut(name) { canonicalKey(name) }
+        val accs = LinkedHashMap<String, Acc>()
+        for (show in shows) {
+            val songs = songsFor(show)
+            songs.forEachIndexed { i, song ->
+                val acc = accs.getOrPut(key(song.name)) { Acc(song.name) }
+                acc.played++
+                val prev = songs.getOrNull(i - 1)
+                if (prev != null && prev.isConnected && prev.setType == song.setType) {
+                    val k = key(prev.name)
+                    acc.into[k] = (acc.into[k] ?: 0) + 1
+                    acc.display.putIfAbsent(k, prev.name)
+                }
+                val next = songs.getOrNull(i + 1)
+                if (next != null && song.isConnected && next.setType == song.setType) {
+                    val k = key(next.name)
+                    acc.out[k] = (acc.out[k] ?: 0) + 1
+                    acc.display.putIfAbsent(k, next.name)
+                }
+            }
+        }
+        return accs.mapValues { (_, acc) ->
+            fun links(m: Map<String, Int>): List<SongLink> {
+                val total = m.values.sum().coerceAtLeast(1)
+                return m.entries.sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })
+                    .map { SongLink(acc.display.getValue(it.key), it.value, it.value.toFloat() / total) }
+            }
+            SongFlow(acc.name, acc.played, links(acc.into), links(acc.out))
+        }
+    }
+
+    /**
      * A set written in standard setlist notation, e.g. "Scarlet Begonias -> Fire on the Mountain,
      * Estimated Prophet". Songs separated by a stop get a comma; connected songs get their symbol.
      */

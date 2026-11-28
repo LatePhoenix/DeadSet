@@ -414,10 +414,10 @@ private fun EmptyConcertsCard(
             "Tap Bands to follow Terrapin Flyer, DSO, or any band you like."
         outcome != null && !outcome.anySourceReached -> "Couldn't reach any date source" to
             "Bandsintown needs a registered app ID and Ticketmaster needs a proxy URL (or a debug API key). Without them, " +
-            "or without a connection, no dates can be shown. You can still add a show yourself from the Setlists tab."
+            "or without a connection, no dates can be shown. You can still add a show yourself from the Shows tab."
         else -> "No upcoming dates found" to
             "None of the bands you follow have dates listed right now. Dates come only from real sources; " +
-            "nothing here is made up. You can add a show yourself from the Setlists tab."
+            "nothing here is made up. You can add a show yourself from the Shows tab."
     }
     Card(
         colors = CardDefaults.cardColors(containerColor = StealieCardDark),

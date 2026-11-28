@@ -175,7 +175,8 @@ fun TodayInDeadHistoryCard(
                 fontWeight = FontWeight.Bold
             )
             Text(
-                text = "${matchedShow.city}, ${matchedShow.stateOrCountry} • ${matchedShow.tourName}",
+                text = listOf("${matchedShow.city}, ${matchedShow.stateOrCountry}", matchedShow.tourName)
+                    .filter { it.isNotBlank() }.joinToString(" • "),
                 color = StealieCyan,
                 fontSize = 13.sp,
                 modifier = Modifier.padding(top = 2.dp)

@@ -228,10 +228,10 @@ object DeadTriviaSeed {
                         category = TriviaCategory.VAULT_CHALLENGE,
                         difficulty = TriviaDifficulty.TAPER_SECTION,
                         era = era,
-                        question = "In your Offline Room Concert Vault, which venue hosted the ${show.date} (${show.tourName}) concert?",
+                        question = "In your Offline Room Concert Vault, which venue hosted the ${show.date}${show.tourName.takeIf { it.isNotBlank() }?.let { " ($it)" }.orEmpty()} concert?",
                         options = options,
                         correctIndex = correctIdx,
-                        linerNoteFact = "${show.tourName}: Performed on ${show.date} at ${show.venue} in ${show.city}, ${show.stateOrCountry}. ${show.historicTrivia.take(150)}",
+                        linerNoteFact = (show.tourName.takeIf { it.isNotBlank() }?.let { "$it: " }.orEmpty() + "Performed on ${show.date} at ${show.venue} in ${show.city}, ${show.stateOrCountry}. ${show.historicTrivia.take(150)}").trim(),
                         relatedShowId = show.id,
                         isVaultGenerated = true
                     )
@@ -309,7 +309,7 @@ object DeadTriviaSeed {
                             question = "Which song opened Set I at ${show.venue} (${show.city}) on ${show.date}?",
                             options = options,
                             correctIndex = correctIdx,
-                            linerNoteFact = "'${opener.name}' kicked off Set I on ${show.date} at ${show.venue} during the ${show.tourName}.",
+                            linerNoteFact = "'${opener.name}' kicked off Set I on ${show.date} at ${show.venue}${show.tourName.takeIf { it.isNotBlank() }?.let { " during the $it" }.orEmpty()}.",
                             relatedShowId = show.id,
                             isVaultGenerated = true
                         )
