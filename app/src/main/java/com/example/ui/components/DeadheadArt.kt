@@ -265,12 +265,15 @@ fun CassetteTapeJCard(
                     fontFamily = FontFamily.Monospace,
                     letterSpacing = 1.sp
                 )
-                Text(
-                    text = tapeQuality.ifBlank { "BETTY BOARD SBD" },
-                    color = Color(0xFFFEF08A),
-                    fontSize = 9.sp,
-                    fontWeight = FontWeight.Bold
-                )
+                // Only show a recording source the data actually has; never a made-up default.
+                if (tapeQuality.isNotBlank()) {
+                    Text(
+                        text = tapeQuality,
+                        color = Color(0xFFFEF08A),
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(6.dp))

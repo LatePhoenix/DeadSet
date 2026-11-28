@@ -49,10 +49,17 @@ class CatalogPerfTest {
             val structureMs = measureTimeMillis {
                 shows.take(200).forEach { SetlistAnalytics.structureSegments(songsFor(it)) }
             }
+            // Release audit: the Trivia hub builds these; mostOftenNext once rescanned the corpus
+            // per song (7 s on the real catalog) and froze the Almanac tab.
+            val segueQuizMs = measureTimeMillis { TransitionQuiz.questions(shows, songsFor) }
+            val vaultQuizMs = measureTimeMillis {
+                com.example.data.seed.DeadTriviaSeed.getAllAvailableQuestions(shows, songsFor)
+            }
 
             println(
                 "CatalogPerf synthetic: stats=${statsMs}ms families=${familiesMs}ms " +
                     "flow=${flowMs}ms graph=${graphMs}ms structure200=${structureMs}ms " +
+                    "segueQuiz=${segueQuizMs}ms vaultQuiz=${vaultQuizMs}ms " +
                     "(shows=${shows.size} songs=${songsByShow.values.sumOf { it.size }})"
             )
 
@@ -62,6 +69,8 @@ class CatalogPerfTest {
             assertTrue("songFlow $flowMs ms", flowMs < 1_500)
             assertTrue("transitionGraph $graphMs ms", graphMs < 2_500)
             assertTrue("structureSegments $structureMs ms", structureMs < 500)
+            assertTrue("TransitionQuiz.questions $segueQuizMs ms", segueQuizMs < 600)
+            assertTrue("getAllAvailableQuestions $vaultQuizMs ms", vaultQuizMs < 1_500)
         } finally {
             db.close()
         }
@@ -91,6 +100,19 @@ class CatalogPerfTest {
             }
             println("CatalogPerf Room asset load: ${loadMs}ms")
             assertTrue("Room load $loadMs ms", loadMs < 15_000)
+
+            // Release audit: trivia generation on the real catalog (was 7.4 s for Segue School).
+            val rows = db.showDao().getAllShowsWithSongs().first()
+            val shows = rows.map { it.show }
+            val songsByShow = rows.associate { it.show.id to it.orderedSongs }
+            val songsFor = { show: ShowEntity -> songsByShow[show.id].orEmpty() }
+            val segueQuizMs = measureTimeMillis { TransitionQuiz.questions(shows, songsFor) }
+            val vaultQuizMs = measureTimeMillis {
+                com.example.data.seed.DeadTriviaSeed.getAllAvailableQuestions(shows, songsFor)
+            }
+            println("CatalogPerf real trivia: segueQuiz=${segueQuizMs}ms vaultQuiz=${vaultQuizMs}ms")
+            assertTrue("real TransitionQuiz.questions $segueQuizMs ms", segueQuizMs < 1_500)
+            assertTrue("real getAllAvailableQuestions $vaultQuizMs ms", vaultQuizMs < 1_500)
         } finally {
             db.close()
             context.getDatabasePath("perf_catalog.db").delete()

@@ -51,7 +51,9 @@ import com.example.ui.share.buildTriviaShareLines
 import com.example.ui.share.renderShareCardBitmap
 import com.example.ui.theme.*
 import java.util.UUID
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 
 
@@ -71,13 +73,26 @@ internal fun TriviaHubContent(
     onOpenAlmanac: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    val allAvailableQuestions = remember(shows) {
-        DeadTriviaSeed.getAllAvailableQuestions(shows, parseSongs)
+    // Question generation scans the whole catalog, so it runs off the main thread (release audit:
+    // doing it during composition froze the Almanac tab on devices). Curated questions show first.
+    val allAvailableQuestions by produceState(
+        initialValue = remember { DeadTriviaSeed.getAllAvailableQuestions(emptyList(), parseSongs) },
+        shows
+    ) {
+        value = withContext(Dispatchers.Default) {
+            DeadTriviaSeed.getAllAvailableQuestions(shows, parseSongs)
+        }
+    }
+    val segueCategoryById by produceState(initialValue = emptyMap<String, String>(), shows) {
+        value = withContext(Dispatchers.Default) {
+            com.example.data.setlist.TransitionQuiz.questions(shows, parseSongs)
+                .associate { it.id to it.category.shortLabel }
+        }
     }
     // Per-question history grouped by category (step 5.1); covers Segue School questions too.
-    val accuracy = remember(allAvailableQuestions, reviewStates, shows) {
+    val accuracy = remember(allAvailableQuestions, segueCategoryById, reviewStates) {
         val categoryById = allAvailableQuestions.associate { it.id to it.category.shortLabel } +
-            com.example.data.setlist.TransitionQuiz.questions(shows, parseSongs).associate { it.id to it.category.shortLabel }
+            segueCategoryById
         com.example.data.review.AnswerHistory.byCategory(reviewStates) { categoryById[it] }
     }
     val vaultGeneratedCount = remember(allAvailableQuestions) {

@@ -331,12 +331,22 @@ _Checked and fine:_ R3 release gate, R4 full-date almanac links, R7 `compatibili
   4. **Fix the `ConcertsViewModelTest` flake.** tearDown must stop the ViewModel's coroutines before `Dispatchers.resetMain()` and before closing the DB (e.g. `vm.viewModelScope.cancel()` / clear the VM, then join or wait), or switch the test to `StandardTestDispatcher` + `runTest`. Check every other test that does `setMain` + `resetMain` around a ViewModel for the same pattern and fix it the same way.
   5. **Nits:** remove the UTF-8 BOM from `TriviaPanels.kt` (check `DeadTriviaSeed.kt` too); move the `RestoreConfirmDialog` import in `MainActivity` into sorted order.
   - **Done when:** the quiz shows the same as before H4 (feedback card animates in inside the list) and Next is reachable with a long note; no test edits production layout; full suite `./gradlew --offline :app:testDebugUnitTest --rerun` passes **5 times in a row**; any CodeRabbit findings posted before merge are fixed.
+  - _Note (2026-11-28):_ RB1 below touched the top of `TriviaHubContent` in `TriviaPanels.kt` (question generation moved to `produceState` on `Dispatchers.Default`). Cut H5 from `main` after RB1 merges; keep that off-main-thread loading.
+- [x] **RB1 Release blockers from the pre-release emulator audit (Claude Code, 2026-11-28).** (`915da3d`)
+  - **Almanac ANR:** opening the Almanac tab froze the app (ANR, minutes at full CPU) on the real catalog. `TransitionQuiz.mostOftenNext` called `SetlistAnalytics.songFlow` once per song, rescanning every setlist each time (7.4 s on a desktop JVM), during composition. Added `SetlistAnalytics.songFlows` (one pass, same results; tested against `songFlow` for every song): all segue questions now take 276 ms on the real catalog. `TriviaHubContent` generates questions with `produceState` on `Dispatchers.Default` (curated questions show first). Starting a quiz still builds its deck on tap (90–250 ms on desktop for any mode); move that off the main thread later if it hitches on phones.
+  - **Invented tape source:** the cassette card showed "BETTY BOARD SBD" for every show with blank `tapeQuality`; now it shows nothing.
+  - **Blank tour names:** catalog shows have no `tourName`, so trivia read "during the ." / "()" and the city line ended in a stray "•". Text now skips blank tour names. The Live empty state now names the "Shows" tab.
+  - **Tests:** `CatalogPerfTest` budgets `TransitionQuiz.questions` (synthetic < 600 ms; the old code took ~1 s there) and vault questions, plus real-catalog budgets when `catalog.db` is present. Full suite 224 tests ×3 green; verified on the emulator (Almanac opens in ~2 s, quiz and show detail OK).
 
 ---
 
 ## Handoff log
 
 _Newest first. Keep entries short: what changed, what's half-done, next action._
+
+### 2026-11-28 · Claude Code (pre-release audit, RB1)
+- Built the debug APK from `main` and ran it on the emulator. Shows, Live, Segues, Me and show detail worked; Almanac hung (ANR). Fixed in **RB1** (`915da3d`) with the invented tape-source fallback and blank-tour-name text. A debug APK of this build is good for the owner's personal test install. Note: app ID is still the placeholder (A5); back up before switching IDs.
+- Next: H5 (cut from `main` after RB1), then HARD STOP for audit.
 
 ### 2026-11-24 · Claude Code (audit of H4, 6.3b)
 - CI green on #58 and #59. 6.3b is a clean, behavior-preserving split. H4's real-screen tests are good, but H4 pinned the quiz feedback + Next outside the scrolling list (Next can be unreachable) and merged 6 s after CodeRabbit posted that as Major. `confirmPendingRestore()` lost its test. Fresh ×3 run of `7ea8ecb`: 223 tests, 1 skipped; one run hit a pre-existing `ConcertsViewModelTest` Main-dispatcher flake. Added **H5**; next action: H5, then HARD STOP for audit.

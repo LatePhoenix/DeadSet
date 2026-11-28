@@ -261,7 +261,11 @@ fun ShowDetailScreen(
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = "${show.city}, ${show.stateOrCountry} • ${show.tourName}",
+                            text = listOf(
+                                listOf(show.city, show.stateOrCountry).filter { it.isNotBlank() }.joinToString(", "),
+                                show.tourName
+                            )
+                                .filter { it.isNotBlank() }.joinToString(" • "),
                             color = TextSecondaryDark,
                             fontSize = 13.sp
                         )

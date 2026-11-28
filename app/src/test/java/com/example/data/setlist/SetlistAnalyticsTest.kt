@@ -64,6 +64,21 @@ class SetlistAnalyticsTest {
     }
 
     @Test
+    fun `one-pass song flows match songFlow for every song`() {
+        val flows = SetlistAnalytics.songFlows(shows, songsFor)
+        val names = shows.flatMap(songsFor).map { it.name }.distinct() + "Not Played Here"
+        for (name in names) {
+            val expected = SetlistAnalytics.songFlow(name, shows, songsFor)
+            val actual = flows[SetlistAnalytics.canonicalKey(name)]
+            if (expected.timesPlayed == 0) {
+                assertEquals(null, actual)
+            } else {
+                assertEquals(name, expected, actual?.copy(songName = name))
+            }
+        }
+    }
+
+    @Test
     fun `notation uses commas for stops and symbols for transitions`() {
         assertEquals(
             "Drums -> Space ~> The Wheel",
